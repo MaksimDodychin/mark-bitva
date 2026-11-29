@@ -92,7 +92,7 @@ body:not(.playing) .mjoy{display:none!important}
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#3b82f6">
-  <script>window.__APP_VER = "e0c281e4e6";</script>
+  <script>window.__APP_VER = "2e82ebd865";</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -913,6 +913,10 @@ function animateRollingWheels(g,speed,dt,lift=0){
  const pos=g.position,last=g.userData.wheelPosition;let distance=last?Math.hypot(pos.x-last.x,pos.z-last.z):0;if(distance>5)distance=0;g.userData.wheelPosition={x:pos.x,z:pos.z};g.userData.shadowLift=Math.max(0,lift);
  for(const m of g.userData.spin||[])m.rotation.x+=m.userData.rollRadius?distance*Math.sign(speed)/m.userData.rollRadius:speed*dt*2;
 }
+function animateDronePropellers(g,dt){
+  if(!g?.userData.propellers)return;
+  for(const rotor of g.userData.propellers)rotor.rotation.y=(rotor.rotation.y+dt*32*rotor.userData.propellerDirection)%(Math.PI*2);
+}
 
 function vacuumWheels(g,halfTrack,z,r=.17){
   vacuumJoint(g,[-halfTrack,r,z],[halfTrack,r,z],.045,metal(0x8d98a7));
@@ -1139,13 +1143,13 @@ function buildPool(color){const g=new THREE.Group();
   [-1,1].forEach(s=>{const track=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.5,1.7),metal(0x2c2f38));track.position.set(0.75*s,0.35,0);g.add(track);});
   [-0.34,0.34].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,12),emissive(0x33ccff,0.8));e.position.set(x,0.7,-0.82);g.add(e);});
   g.userData.spin=[];return g;}
-function buildDrone(color){const g=new THREE.Group();g.userData.cordless=true;
+function buildDrone(color){const g=new THREE.Group();g.userData.cordless=true;g.userData.propellers=[];
   const body=new THREE.Mesh(new THREE.SphereGeometry(0.5,24,18),plastic(color));body.scale.y=0.7;body.position.y=0.8;body.castShadow=true;g.add(body);
   const intake=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,0.3,18),darkMat);intake.position.y=0.45;g.add(intake);
   const ring=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.05,10,32),emissive(0x35e0ff,1.4));ring.rotation.x=Math.PI/2;ring.position.y=0.6;g.add(ring);
   [[-0.7,-0.7],[0.7,-0.7],[-0.7,0.7],[0.7,0.7]].forEach(([x,z])=>{
     const arm=new THREE.Mesh(new THREE.CylinderGeometry(0.06,0.06,0.9,8),metal(0x2c2f38));vacuumFitTube(arm,[0,.85,0],[x,.95,z]);g.add(arm);
-    const rot=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.03,0.1),emissive(0xbbbbbb,0.3));rot.position.set(x,0.95,z);g.add(rot);
+    const rot=new THREE.Mesh(new THREE.BoxGeometry(0.7,0.03,0.1),emissive(0xbbbbbb,0.3));rot.name='Пропеллер дрона';rot.position.set(x,0.95,z);rot.userData.propellerDirection=x*z>0?1:-1;g.add(rot);g.userData.propellers.push(rot);
     const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.08,0.1,10),darkMat);hub.position.set(x,0.95,z);g.add(hub);});
   [-0.18,0.18].forEach(x=>{const e=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,12),emissive(0x66ccff,0.9));e.position.set(x,0.85,-0.45);g.add(e);});
   g.userData.spin=[];return g;}
@@ -2555,6 +2559,7 @@ let camX=0,camZ=20;
 function tick(){
   requestAnimationFrame(tick);
   const dt=Math.min(clock.getDelta(),0.05);battleArt.elapsed+=dt;holidays.update(dt);
+  if(!battleArt.paused){cars.forEach(c=>animateDronePropellers(c.g,dt));animateDronePropellers(battleArt.preview,dt);}
   if(bigT>0){bigT-=dt;if(bigT<=0)$('big').style.opacity=0;}
   if(state==='play'&&режим&&!battleArt.paused){
     if(countdown>0){const был=Math.ceil(countdown);countdown-=dt;
