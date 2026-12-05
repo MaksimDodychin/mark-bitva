@@ -92,7 +92,7 @@ body:not(.playing) .mjoy{display:none!important}
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#3b82f6">
-  <script>window.__APP_VER = "2e82ebd865";</script>
+  <script>window.__APP_VER = "e1a647681d";</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -206,7 +206,7 @@ function nextDate(id,date,birthday){
  .find(x=>x.id===id&&dayNumber(x.date)>=dayNumber(date)&&(id!=='birthday'||x.date.getFullYear()>birthday.year)).date;
 }
 function create(options){
- const {THREE,scene,birthday}=options;let active=activeAt(new Date(),birthday)?.id||null;
+ const {THREE,scene,birthday}=options;const preview=options.previewHoliday==='newyear'?'newyear':null;let active=preview||activeAt(new Date(),birthday)?.id||null;
  let decorations=null,painted=[],paintedSky=[],hiddenSky=[],lastRoom=null,lastTrack=null,elapsed=0;const players=new Map();
  const api={onChange:null,info,orthodoxEaster,activeAt:date=>activeAt(date,birthday),dates:y=>dates(y,birthday),get id(){return active;},get birthday(){return birthday;}};
  const color=c=>new THREE.Color(c);
@@ -354,11 +354,11 @@ function create(options){
  function format(d){return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});}
  function range(d){const end=new Date(d.getFullYear(),d.getMonth(),d.getDate()+6);return format(d)+' — '+format(end);}
  let modal,button,badge;function updateUI(){if(!button)return;const id=api.id;button.textContent=id?info[id].icon+' '+info[id].title:'🗓 Праздники';badge.textContent=id?info[id].icon+' '+info[id].title:'';badge.hidden=!id;document.body.dataset.holiday=id||'';}
- api.refresh=()=>{const old=api.id;active=activeAt(new Date(),birthday)?.id||null;if(old!==api.id){updateUI();api.onChange?.();}};
+ api.refresh=()=>{const old=api.id;active=preview||activeAt(new Date(),birthday)?.id||null;if(old!==api.id){updateUI();api.onChange?.();}};
  api.redecorate=()=>{if(lastRoom)api.room(lastRoom.root,lastRoom.opts);else if(lastTrack)api.track(lastTrack.root,lastTrack.opts);api.reskin();};
  api.update=dt=>{elapsed+=dt;if(decorations){decorations.traverse(o=>{if(o.name==='holiday-particles'){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(api.id==='newyear'?.35:.10);if(y<.25)y=o.userData.height;a.setY(i,y);}a.needsUpdate=true;}});}};
  function open(){modal.replaceChildren();const panel=document.createElement('section');panel.className='mh-panel';panel.innerHTML='<h2>Праздники в игре</h2><p>Каждый праздник длится 7 дней, включая первый. Украшения и музыка включаются сами по дате устройства, в том числе без интернета.</p>';
-  const status=document.createElement('p');status.textContent='Сейчас: '+(active?info[active].title:'обычное оформление')+'. Праздничный наряд доступен только в свою календарную неделю.';panel.append(status);
+  const status=document.createElement('p');status.textContent='Сейчас: '+(active?info[active].title:'обычное оформление')+(preview?'. Открыт новогодний просмотр по специальной ссылке.':'. Праздничный наряд доступен только в свою календарную неделю.');panel.append(status);
   for(const [id,t]of Object.entries(info)){const date=nextDate(id,new Date(),birthday),card=document.createElement('article');card.innerHTML='<h3>'+t.icon+' '+t.title+'</h3><p>'+range(date)+' '+date.getFullYear()+'</p><p>'+t.description+'</p>';if(id==='birthday'){const p=document.createElement('p');p.textContent='Первая сохранённая версия: '+new Date(birthday.year,birthday.month-1,birthday.day).toLocaleDateString('ru-RU')+'.';card.append(p);}panel.append(card);}
   const row=document.createElement('div');row.className='mh-actions';for(const [text,fn]of [['Закрыть',()=>{}]]){const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();modal.close();};row.append(b);}panel.append(row);modal.append(panel);modal.showModal();}
  function mount(){const style=document.createElement('style');style.textContent='.mh-button{border:1px solid #a9d6e777;border-radius:12px;background:#173c56;color:#fff6df;padding:11px 17px;font:700 16px system-ui;cursor:pointer;min-height:44px}.mh-button:focus-visible,.mh-panel button:focus-visible{outline:3px solid #ffd482;outline-offset:3px}#mh-dialog{width:min(680px,calc(100vw - 30px));max-height:90dvh;border:1px solid #90c8d9;border-radius:22px;background:#112a3e;color:#f3f8ff;padding:0;z-index:200000;box-sizing:border-box}#mh-dialog::backdrop{background:#031422bd}.mh-panel{padding:24px;font:16px/1.45 system-ui;touch-action:pan-y;text-align:left}.mh-panel h2{font-size:26px;margin:0 0 10px}.mh-panel h3{font-size:20px;margin:0}.mh-panel p{margin:8px 0;color:#d2e7ee}.mh-panel article{padding:16px;margin:12px 0;border:1px solid #608f9d;border-radius:15px;background:#1c3b51}.mh-panel button{font:700 16px system-ui;border:1px solid #d5b775;border-radius:10px;padding:10px 16px;min-height:44px;color:#152f43;background:#ffe2a1;cursor:pointer}.mh-actions{display:flex;gap:10px;flex-wrap:wrap}.mh-badge{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:22;pointer-events:none;background:#122738e6;border:1px solid #c6ad7e77;color:#fff0cb;border-radius:20px;padding:5px 12px;font:700 14px system-ui;white-space:nowrap}.mh-badge[hidden]{display:none}#menu>.mh-button{min-width:min(320px,80vw);flex-shrink:0}#menu{scrollbar-width:thin}';document.head.append(style);
@@ -396,7 +396,7 @@ lamp.shadow.camera.top=30;lamp.shadow.camera.bottom=-30;scene.add(lamp);
 const world=new THREE.Group();scene.add(world);
 /* Графика комнат и пылесосов. Механика, размеры и сохранения остаются прежними. */
 const battleArt={paused:false,manualView:false,room:'gost',rounds:new Map(),garage:null,preview:null,elapsed:0};
-const holidays=window.MarkHolidays.create({THREE,scene,hemi,light:lamp,birthday:{year:2026,month:9,day:5}});
+const holidays=window.MarkHolidays.create({THREE,scene,hemi,light:lamp,previewHoliday:new URLSearchParams(location.search).get('holiday'),birthday:{year:2026,month:9,day:5}});
 
 /* Reflector — three.js r160, https://github.com/mrdoob/three.js/blob/r160/examples/jsm/objects/Reflector.js
 The MIT License
