@@ -92,7 +92,7 @@ body:not(.playing) .mjoy{display:none!important}
   <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
   <meta name="msapplication-TileImage" content="icon-192.png">
   <meta name="msapplication-TileColor" content="#3b82f6">
-  <script>window.__APP_VER = "e1a647681d";</script>
+  <script>window.__APP_VER = "3f5afb4ca8";</script>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -129,13 +129,14 @@ body:not(.playing) .mjoy{display:none!important}
 
 <div class="screen hidden" id="setup">
   <h1 style="font-size:30px" id="setupTitle">🏋 ТРЕНИРОВКА</h1>
-  <p class="sub">Комната:</p>
+  <p class="sub" id="roomLabel">Комната:</p>
   <div class="grid" id="roomGrid"></div>
   <div id="trainOpts">
     <p class="sub">Режим:</p>
     <div class="grid">
       <div class="tile" data-v="timer" id="vTimer"><div class="em">⏱</div><h3>Таймер</h3><p>60 секунд — собери сколько сможешь</p></div>
       <div class="tile" data-v="clear" id="vClear"><div class="em">🏁</div><h3>На время</h3><p>собери ВСЮ пыль как можно быстрее</p></div>
+      <div class="tile" data-v="careful" id="vCareful" role="button" tabindex="0"><div class="em">🎯</div><h3>Аккуратная уборка</h3><p>проедь коридор до финиша; столкновение — штраф +2 секунды</p></div>
     </div>
   </div>
   <div id="partyOpts" class="hidden">
@@ -206,7 +207,7 @@ function nextDate(id,date,birthday){
  .find(x=>x.id===id&&dayNumber(x.date)>=dayNumber(date)&&(id!=='birthday'||x.date.getFullYear()>birthday.year)).date;
 }
 function create(options){
- const {THREE,scene,birthday}=options;const preview=options.previewHoliday==='newyear'?'newyear':null;let active=preview||activeAt(new Date(),birthday)?.id||null;
+ const {THREE,scene,birthday}=options;let active=activeAt(new Date(),birthday)?.id||null;
  let decorations=null,painted=[],paintedSky=[],hiddenSky=[],lastRoom=null,lastTrack=null,elapsed=0;const players=new Map();
  const api={onChange:null,info,orthodoxEaster,activeAt:date=>activeAt(date,birthday),dates:y=>dates(y,birthday),get id(){return active;},get birthday(){return birthday;}};
  const color=c=>new THREE.Color(c);
@@ -354,11 +355,11 @@ function create(options){
  function format(d){return d.toLocaleDateString('ru-RU',{day:'numeric',month:'long'});}
  function range(d){const end=new Date(d.getFullYear(),d.getMonth(),d.getDate()+6);return format(d)+' — '+format(end);}
  let modal,button,badge;function updateUI(){if(!button)return;const id=api.id;button.textContent=id?info[id].icon+' '+info[id].title:'🗓 Праздники';badge.textContent=id?info[id].icon+' '+info[id].title:'';badge.hidden=!id;document.body.dataset.holiday=id||'';}
- api.refresh=()=>{const old=api.id;active=preview||activeAt(new Date(),birthday)?.id||null;if(old!==api.id){updateUI();api.onChange?.();}};
+ api.refresh=()=>{const old=api.id;active=activeAt(new Date(),birthday)?.id||null;if(old!==api.id){updateUI();api.onChange?.();}};
  api.redecorate=()=>{if(lastRoom)api.room(lastRoom.root,lastRoom.opts);else if(lastTrack)api.track(lastTrack.root,lastTrack.opts);api.reskin();};
  api.update=dt=>{elapsed+=dt;if(decorations){decorations.traverse(o=>{if(o.name==='holiday-particles'){const a=o.geometry.attributes.position;for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*(api.id==='newyear'?.35:.10);if(y<.25)y=o.userData.height;a.setY(i,y);}a.needsUpdate=true;}});}};
  function open(){modal.replaceChildren();const panel=document.createElement('section');panel.className='mh-panel';panel.innerHTML='<h2>Праздники в игре</h2><p>Каждый праздник длится 7 дней, включая первый. Украшения и музыка включаются сами по дате устройства, в том числе без интернета.</p>';
-  const status=document.createElement('p');status.textContent='Сейчас: '+(active?info[active].title:'обычное оформление')+(preview?'. Открыт новогодний просмотр по специальной ссылке.':'. Праздничный наряд доступен только в свою календарную неделю.');panel.append(status);
+  const status=document.createElement('p');status.textContent='Сейчас: '+(active?info[active].title:'обычное оформление')+'. Праздничный наряд доступен только в свою календарную неделю.';panel.append(status);
   for(const [id,t]of Object.entries(info)){const date=nextDate(id,new Date(),birthday),card=document.createElement('article');card.innerHTML='<h3>'+t.icon+' '+t.title+'</h3><p>'+range(date)+' '+date.getFullYear()+'</p><p>'+t.description+'</p>';if(id==='birthday'){const p=document.createElement('p');p.textContent='Первая сохранённая версия: '+new Date(birthday.year,birthday.month-1,birthday.day).toLocaleDateString('ru-RU')+'.';card.append(p);}panel.append(card);}
   const row=document.createElement('div');row.className='mh-actions';for(const [text,fn]of [['Закрыть',()=>{}]]){const b=document.createElement('button');b.textContent=text;b.onclick=()=>{fn();modal.close();};row.append(b);}panel.append(row);modal.append(panel);modal.showModal();}
  function mount(){const style=document.createElement('style');style.textContent='.mh-button{border:1px solid #a9d6e777;border-radius:12px;background:#173c56;color:#fff6df;padding:11px 17px;font:700 16px system-ui;cursor:pointer;min-height:44px}.mh-button:focus-visible,.mh-panel button:focus-visible{outline:3px solid #ffd482;outline-offset:3px}#mh-dialog{width:min(680px,calc(100vw - 30px));max-height:90dvh;border:1px solid #90c8d9;border-radius:22px;background:#112a3e;color:#f3f8ff;padding:0;z-index:200000;box-sizing:border-box}#mh-dialog::backdrop{background:#031422bd}.mh-panel{padding:24px;font:16px/1.45 system-ui;touch-action:pan-y;text-align:left}.mh-panel h2{font-size:26px;margin:0 0 10px}.mh-panel h3{font-size:20px;margin:0}.mh-panel p{margin:8px 0;color:#d2e7ee}.mh-panel article{padding:16px;margin:12px 0;border:1px solid #608f9d;border-radius:15px;background:#1c3b51}.mh-panel button{font:700 16px system-ui;border:1px solid #d5b775;border-radius:10px;padding:10px 16px;min-height:44px;color:#152f43;background:#ffe2a1;cursor:pointer}.mh-actions{display:flex;gap:10px;flex-wrap:wrap}.mh-badge{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:22;pointer-events:none;background:#122738e6;border:1px solid #c6ad7e77;color:#fff0cb;border-radius:20px;padding:5px 12px;font:700 14px system-ui;white-space:nowrap}.mh-badge[hidden]{display:none}#menu>.mh-button{min-width:min(320px,80vw);flex-shrink:0}#menu{scrollbar-width:thin}';document.head.append(style);
@@ -396,7 +397,7 @@ lamp.shadow.camera.top=30;lamp.shadow.camera.bottom=-30;scene.add(lamp);
 const world=new THREE.Group();scene.add(world);
 /* Графика комнат и пылесосов. Механика, размеры и сохранения остаются прежними. */
 const battleArt={paused:false,manualView:false,room:'gost',rounds:new Map(),garage:null,preview:null,elapsed:0};
-const holidays=window.MarkHolidays.create({THREE,scene,hemi,light:lamp,previewHoliday:new URLSearchParams(location.search).get('holiday'),birthday:{year:2026,month:9,day:5}});
+const holidays=window.MarkHolidays.create({THREE,scene,hemi,light:lamp,birthday:{year:2026,month:9,day:5}});
 
 /* Reflector — three.js r160, https://github.com/mrdoob/three.js/blob/r160/examples/jsm/objects/Reflector.js
 The MIT License
@@ -2326,15 +2327,16 @@ function startFree(){
 }
 function startTraining(roomId,variant){
   clearGame();const room=КОМНАТЫ.find(r=>r.id===roomId);
-  buildRoom(room);spawnDust(40);
-  режим={type:'train',variant,roomId,respawn:false,done:false};
-  const me=makeCar(save.model,save.color,false,ИМЯ_ИГРОКА);placeCars();
+  режим={type:'train',variant,roomId,game:variant==='careful'?3:0,respawn:false,done:false};
+  if(variant!=='careful'){buildRoom(room);spawnDust(40);}
+  const me=makeCar(save.model,save.color,false,ИМЯ_ИГРОКА);
+  if(variant==='careful'){buildCorridor();world.add(me.g);placeCorridor();}else placeCars();
   время=variant==='timer'?60:0;countdown=3.5;
-  save.stat.rooms[roomId]=1;save.stat.models[save.model]=1;saveNow();checkAch();
-  state='play';showScreen('');goFullscreen();Snd.init();Snd.music(true);
+  if(variant!=='careful')save.stat.rooms[roomId]=1;save.stat.models[save.model]=1;saveNow();checkAch();
+  state='play';showScreen('');goFullscreen();Snd.init();Snd.music(true,variant==='careful');
   buildSplitBoxes();showJoysticks();
-  bigMsg(room.name+'\n'+(variant==='timer'?'⏱ 60 секунд — собери побольше!':'🏁 Собери ВСЮ пыль на время!'),3);
-  $('tip').textContent=navigator.maxTouchPoints?'Джойстик — ехать. Пыль засасывается сама!':'WASD или стрелки — ехать. Пыль засасывается сама!';}
+  bigMsg((variant==='careful'?'🎯 АККУРАТНАЯ УБОРКА':room.name)+'\n'+(variant==='careful'?'Проедь коридор до финиша, избегая мебели!':variant==='timer'?'⏱ 60 секунд — собери побольше!':'🏁 Собери ВСЮ пыль на время!'),3);
+  $('tip').textContent=variant==='careful'?'Врезался — штраф +2 секунды. Не спеши, объезжай препятствия!':navigator.maxTouchPoints?'Джойстик — ехать. Пыль засасывается сама!':'WASD или стрелки — ехать. Пыль засасывается сама!';}
 
 function startParty(roomId,n){
   clearGame();const room=КОМНАТЫ.find(r=>r.id===roomId);
@@ -2380,7 +2382,12 @@ function buildCorridor(){
   for(let i=1;i<n;i++){const x=-totW/2+i*laneW;
     const fence=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.5,коридорДлина+10),plastic(0x9aa3b2));fence.position.set(x,0.25,0);world.add(fence);}
   // препятствия: одинаковый узор в каждой дорожке (честно!)
-  const rows=[];for(let z=коридорДлина/2-8;z>-коридорДлина/2+6;z-=6)rows.push({z,off:rnd(-1.4,1.4),fn:[fChair,fTable,fPlant,fNight][(Math.random()*4)|0]});
+  const rows=[];for(let z=коридорДлина/2-8;z>-коридорДлина/2+6;z-=6){
+    let off=rnd(-1.4,1.4);
+    // В одиночной дорожке оставляем место объехать даже широкий стол.
+    if(n===1&&Math.abs(off)<.35)off=off<0?-.35:.35;
+    rows.push({z,off,fn:[fChair,fTable,fPlant,fNight][(Math.random()*4)|0]});
+  }
   for(let i=0;i<n;i++){const cx=-totW/2+i*laneW+laneW/2;
     for(const r of rows){const m=r.fn();battlePolish(m);battleContact(m,m.userData.r*.88);m.position.set(cx+r.off,0,r.z);world.add(m);
       holidays.obstacleSkin(m,m.userData.r);
@@ -2414,10 +2421,15 @@ function botCorridor(c,dt){
 function finishTraining(){
   режим.done=true;state='over';Snd.music(false);
   const me=cars[0];let text='';
-  if(чистота()>=0.6){save.stat.shine1=1;save.stat.shineRooms[режим.roomId]=1;}
+  if(режим.variant!=='careful'&&чистота()>=0.6){save.stat.shine1=1;save.stat.shineRooms[режим.roomId]=1;}
   if(режим.variant==='clear'&&время<90){save.stat.fast=1;}
   saveNow();checkAch();
-  if(режим.variant==='timer'){
+  if(режим.variant==='careful'){
+    const total=время+me.hits*2,best=save.rec.careful;const rec=best==null||total<best;
+    if(rec)save.rec.careful=total;if(me.hits===0)save.stat.noHit=1;saveNow();checkAch();
+    text='🏁 Время: <b>'+форматВремя(время)+'</b><br>💥 Столкновения: '+me.hits+' · штраф +'+me.hits*2+' сек.<br>Итог: <b>'+форматВремя(total)+'</b><br>'+(rec?'<span class="rec">🌟 НОВЫЙ РЕКОРД!</span>':'Рекорд: '+форматВремя(best));
+    $('resTitle').textContent=me.hits===0?'🎯 НИ ЦАРАПИНЫ!':'🏁 КОРИДОР ПРОЙДЕН!';
+  }else if(режим.variant==='timer'){
     const key='timer_'+режим.roomId,best=save.rec[key]|0;
     const rec=me.collected>best;if(rec){save.rec[key]=me.collected;saveNow();}
     text='🧹 Собрано пылинок: <b>'+me.collected+'</b><br>'+(rec?'<span class="rec">🌟 НОВЫЙ РЕКОРД КОМНАТЫ!</span>':'Рекорд: '+Math.max(best,me.collected));
@@ -2496,6 +2508,9 @@ function renderSetup(){
     el.onclick=()=>{выборКомнаты=r.id;renderSetup();};rg.appendChild(el);});
   $('vTimer').classList.toggle('sel',выборВарианта==='timer');
   $('vClear').classList.toggle('sel',выборВарианта==='clear');
+  $('vCareful').classList.toggle('sel',выборВарианта==='careful');
+  const corridor=режимSetup==='train'&&выборВарианта==='careful';
+  $('roomLabel').classList.toggle('hidden',corridor);$('roomGrid').classList.toggle('hidden',corridor);
   // 🤖/🧑‍🤝‍🧑 с кем играем
   const wr=$('whoRow');wr.innerHTML='';
   [['bots','🤖','С ботами','соперники — компьютер'],['friends','🧑‍🤝‍🧑','С друзьями','у каждого свой джойстик']].forEach(([id,em,nm,ds])=>{
@@ -2538,6 +2553,8 @@ $('btnAchs').onclick=()=>{renderAchs();showScreen('achs');Snd.init();};
 $('achBack').onclick=()=>showScreen('menu');
 $('vTimer').onclick=()=>{выборВарианта='timer';renderSetup();};
 $('vClear').onclick=()=>{выборВарианта='clear';renderSetup();};
+$('vCareful').onclick=()=>{выборВарианта='careful';renderSetup();};
+$('vCareful').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('vCareful').click();}};
 $('btnFree').onclick=startFree;
 $('btnTrain').onclick=()=>{режимSetup='train';renderSetup();showScreen('setup');Snd.init();};
 $('btnParty').onclick=()=>{режимSetup='party';renderSetup();showScreen('setup');Snd.init();};
@@ -2571,14 +2588,15 @@ function tick(){
       cars.forEach(c=>{
         if(c.isBot){ if(режим.game===3)botCorridor(c,dt); else botDrive(c,dt); }
         else humanDrive(c,dt);                         // человек — своим джойстиком/клавишами
-        if(!(режим.type==='party'&&режим.game===3))collectDust(c);
+        if(режим.game!==3)collectDust(c);
       });
       if(cars[0])Snd.motor(Math.abs(cars[0].v),true);
       if(режим.game!==3)resolveCarCollisions();   // 💥 врезался в соперника — оттолкнул
       // таймеры и завершение
       if(!режим.done){
         if(режим.type==='train'){
-          if(режим.variant==='timer'){время-=dt;if(время<=0){время=0;finishTraining();}}
+          if(режим.variant==='careful'){время+=dt;if(me.z<-коридорДлина/2){me.finished=время;finishTraining();}}
+          else if(режим.variant==='timer'){время-=dt;if(время<=0){время=0;finishTraining();}}
           else{время+=dt;if(!живаяПыль().length)finishTraining();}}
         else if(режим.game===2){время-=dt;if(время<=0)finishPartyGame();}
         else if(режим.game===1){if(!живаяПыль().length)finishPartyGame();}
@@ -2588,7 +2606,7 @@ function tick(){
           if(cars.every(c=>c.finished)||время>75)finishPartyGame();}}
       // HUD
       const info=режим.type==='free' ? имяКомнаты(режим.roomId)+' · 🧹 '+me.collected+' · ✨ '+Math.round(чистота()*100)+'%' : режим.type==='train'
-        ?(режим.variant==='timer'?'⏱ '+форматВремя(Math.max(0,время)):'🏁 '+форматВремя(время))+' · 🧹 '+ (cars[0]?cars[0].collected:0)+(режим.variant==='clear'?' / '+пыль.length:'')+' · ✨ '+Math.round(чистота()*100)+'%'
+        ?режим.variant==='careful'?'🎯 '+форматВремя(время)+' · 💥 '+me.hits+' · штраф +'+me.hits*2+' сек.':(режим.variant==='timer'?'⏱ '+форматВремя(Math.max(0,время)):'🏁 '+форматВремя(время))+' · 🧹 '+ (cars[0]?cars[0].collected:0)+(режим.variant==='clear'?' / '+пыль.length:'')+' · ✨ '+Math.round(чистота()*100)+'%'
         :'ИГРА '+режим.game+'/3'+(режим.game===2?' · ⏱ '+форматВремя(Math.max(0,время)):'')+(режим.game===3?' · 💥 '+cars[0].hits:'');
       $('info').textContent=info;
       if(режим.type==='party'){
