@@ -2070,7 +2070,7 @@ function живаяПыль(){return пыль.filter(d=>!d.taken);}
 /* ═══════════ машины (игрок и боты) ═══════════ */
 const ИМЯ_ИГРОКА='Циклон Марк';
 const ИМЕНА_БОТОВ=['🤖 Робо-Боря','🌀 Турбо-Тоня','⚡ Вихрь-Витя'];
-const фирменныеНики=['Dyson','LG','Samsung','Philips'];
+const фирменныеНики=['LG','Dyson','Samsung','Philips'];
 function никВечеринки(i){
   if(сДрузьями)return i?'🧑 Игрок '+(i+1):ИМЯ_ИГРОКА;
   if(save.partyNickSet==='brands')return фирменныеНики[i];
